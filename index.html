@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Boutique Électronique — Frontend Only</title>
+  <style>
+    :root{
+      --bg:#0f1115; --card:#151823; --muted:#a6adbb; --text:#e8eaf0; --accent:#5dd4ff; --accent-2:#8b5cf6;
+      --ok:#22c55e; --warn:#f59e0b; --danger:#ef4444;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,Segoe UI,Arial,sans-serif}
+    .header{
+      display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem 1.25rem;border-bottom:1px solid #222;
+      position:sticky;top:0;background:linear-gradient(180deg,rgba(15,17,21,.95),rgba(15,17,21,.85));backdrop-filter:blur(6px);z-index:10;
+    }
+    .brand{display:flex;align-items:center;gap:.6rem}
+    .brand .logo{font-size:1.5rem}
+    .tools{display:flex;gap:.6rem;flex-wrap:wrap}
+    .tools input,.tools select{
+      background:#0b0d12;border:1px solid #262a36;color:var(--text);border-radius:.5rem;padding:.55rem .7rem;min-width:180px;
+    }
+    .cart-btn{
+      background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0a0c12;border:none;border-radius:.6rem;padding:.6rem .8rem;font-weight:600;
+      box-shadow:0 8px 30px rgba(93,212,255,.25);cursor:pointer
+    }
+    .container{max-width:1100px;margin:1rem auto;padding:0 1rem}
+    .promo{background:#10131a;border:1px dashed #2c3344;border-radius:.6rem;padding:.8rem;margin-bottom:1rem;color:var(--muted)}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem}
+    .card{
+      background:var(--card);border:1px solid #202536;border-radius:.8rem;overflow:hidden;display:flex;flex-direction:column
+    }
+    .card img{width:100%;height:160px;object-fit:cover;background:#0c0f16}
+    .card .content{padding:.9rem;display:flex;flex-direction:column;gap:.5rem}
+    .badges{display:flex;gap:.4rem;flex-wrap:wrap}
+    .badge{font-size:.75rem;padding:.2rem .5rem;border-radius:.4rem;background:#10131a;border:1px solid #252a3a;color:var(--muted)}
+    .price{font-weight:700;font-size:1.1rem}
+    .actions{display:flex;gap:.5rem;margin-top:auto}
+    button.primary{
+      background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0a0c12;border:none;border-radius:.5rem;padding:.55rem .8rem;font-weight:600;cursor:pointer
+    }
+    button.secondary{background:#0b0d12;color:var(--text);border:1px solid #2b3144;border-radius:.5rem;padding:.55rem .8rem;cursor:pointer}
+    button.icon-btn{background:#121520;border:1px solid #2a3042;color:var(--text);border-radius:.5rem;padding:.4rem .5rem;cursor:pointer}
+    .stock{font-size:.85rem;color:var(--muted)}
+    .cart-drawer{
+      position:fixed;top:0;right:-380px;width:360px;height:100%;background:#0e1118;border-left:1px solid #23283a;padding:.8rem;
+      display:flex;flex-direction:column;gap:.8rem;transition:right .25s ease;z-index:20
+    }
+    .cart-drawer.open{right:0}
+    .cart-header{display:flex;justify-content:space-between;align-items:center}
+    .cart-items{display:flex;flex-direction:column;gap:.7rem;overflow:auto;padding-right:.4rem}
+    .cart-item{display:grid;grid-template-columns:56px 1fr auto;gap:.6rem;align-items:center;background:#10131a;border:1px solid #252a39;border-radius:.6rem;padding:.4rem}
+    .cart-item img{width:56px;height:56px;object-fit:cover;border-radius:.4rem}
+    .cart-item .title{font-size:.9rem}
+    .cart-item .muted{color:var(--muted);font-size:.8rem}
+    .qty{display:flex;align-items:center;gap:.35rem}
+    .qty input{width:56px;background:#0b0d12;border:1px solid #2b3144;color:var(--text);border-radius:.4rem;padding:.3rem .4rem}
+    .cart-summary{margin-top:auto;border-top:1px solid #23283a;padding-top:.6rem;display:flex;flex-direction:column;gap:.5rem}
+    .cart-summary .row{display:flex;justify-content:space-between}
+    .cart-summary .small{font-size:.9rem;color:var(--muted)}
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(2px);z-index:15}
+    .modal{border:none;border-radius:.8rem;padding:0;max-width:520px;width:calc(100% - 2rem)}
+    .checkout-form{background:#0e1118;border:1px solid #23283a;border-radius:.8rem;padding:1rem}
+    .checkout-form label{display:flex;flex-direction:column;gap:.35rem;margin:.6rem 0}
+    .checkout-form input, .checkout-form textarea{
+      background:#0b0d12;border:1px solid #2b3144;color:var(--text);border-radius:.5rem;padding:.6rem
+    }
+    .pay-note{color:var(--muted);font-size:.9rem;margin:.6rem 0}
+    .checkout-form menu.actions{display:flex;gap:.6rem;justify-content:flex-end}
+    .footer{max-width:1100px;margin:1rem auto;padding:0 1rem;color:var(--muted);text-align:center}
+    @media (max-width:720px){
+      .tools input,.tools select{min-width:140px}
+      .cart-drawer{width:96vw}
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <span class="logo">⚡</span>
+      <h1>Boutique Électronique</h1>
+    </div>
+    <div class="tools">
+      <input id="searchInput" type="search" placeholder="Rechercher (ex: 'SSD', 'Samsung')" />
+      <select id="categorySelect">
+        <option value="all">Toutes catégories</option>
+        <option value="smartphone">Smartphones</option>
+        <option value="laptop">PC portables</option>
+        <option value="audio">Audio</option>
+        <option value="storage">Stockage</option>
+        <option value="accessory">Accessoires</option>
+      </select>
+      <select id="sortSelect">
+        <option value="featured">Tri: Recommandés</option>
+        <option value="price-asc">Prix: croissant</option>
+        <option value="price-desc">Prix: décroissant</option>
+        <option value="popular">Popularité</option>
+      </select>
+      <button id="cartToggle" class="cart-btn" aria-label="Ouvrir panier">
+        🛒 <span id="cartCount">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <aside class="promo">
+      <p><strong>Offre:</strong> Livraison gratuite dès 150 000 CFA.</p>
+    </aside>
+
+    <section id="productGrid" class="grid" aria-live="polite"></section>
+  </main>
+
+  <aside id="cartDrawer" class="cart-drawer" aria-hidden="true">
+    <div class="cart-header">
+      <h2>Votre panier</h2>
+      <button id="closeCart" class="icon-btn" aria-label="Fermer panier">✖</button>
+    </div>
+    <div id="cartItems" class="cart-items"></div>
+    <div class="cart-summary">
+      <div class="row">
+        <span>Sous-total</span>
+        <strong id="subtotal">0 CFA</strong>
+      </div>
+      <div class="row small">
+        <span>TVA (18% — simulée)</span>
+        <span id="tax">0 CFA</span>
+      </div>
+      <div class="row">
+        <span>Total</span>
+        <strong id="total">0 CFA</strong>
+      </div>
+      <button id="checkoutBtn" class="primary">Passer la commande</button>
+    </div>
+  </aside>
+
+  <div id="overlay" class="overlay" hidden></div>
+
+  <dialog id="checkoutModal" class="modal">
+    <form method="dialog" id="checkoutForm" class="checkout-form">
+      <h3>Finaliser la commande</h3>
+      <label>
+        Nom complet
+        <input type="text" id="name" required />
+      </label>
+      <label>
+        Adresse de livraison
+        <textarea id="address" rows="3" required></textarea>
+      </label>
+      <label>
+        Téléphone
+        <input type="tel" id="phone" required />
+      </label>
+      <div class="pay-note">
+        Paiement simulé (aucun débit). Pour un vrai paiement, intègre un backend.
+      </div>
+      <menu class="actions">
+        <button value="cancel" class="secondary">Annuler</button>
+        <button id="confirmOrder" value="default" class="primary">Confirmer</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <footer class="footer">
+    <small>Frontend démo — sans backend ni paiement réel.</small>
+  </footer>
+
+  <script>
+    // --- Données mock de produits ---
+    const products = [
+      {
+        id: "p-001",
+        title: "Samsung Galaxy S23",
+        price: 480000, // CFA
+        category: "smartphone",
+        stock: 8,
+        rating: 4.6,
+        image: "https://images.unsplash.com/photo-1606327054815-1711cf0870ff?q=80&w=800&auto=format&fit=crop"
+      },
+      {
+        id: "p-002",
+        title: "Dell XPS 13",
+        price: 950000,
+        category: "laptop",
+        stock: 5,
+        rating: 4.8,
+        image: "https://images.unsplash.com/photo-1526655009434-13ddf37a83a0?q=80&w=800&auto=format&fit=crop"
+      },
+      {
+        id: "p-003",
+        title: "Casque Sony WH-1000XM5",
+        price: 220000,
+        category: "audio",
+        stock: 12,
+        rating: 4.7,
+        image: "https://images.unsplash.com/photo-1518444028785-2f7ac2b8393a?q=80&w=800&auto=format&fit=crop"
+      },
+      {
+        id: "p-004",
+        title: "SSD NVMe 1To",
+        price: 120000,
+        category: "storage",
+        stock: 20,
+        rating: 4.5,
+        image: "https://images.unsplash.com/photo-1612544447162-50b3f51a9231?q=80&w=800&auto=format&fit=crop"
+      },
+      {
+        id: "p-005",
+        title: "Chargeur USB-C 65W",
+        price: 25000,
+        category: "accessory",
+        stock: 40,
+        rating: 4.2,
+        image: "https://images.unsplash.com/photo-1552323887-1f2b4c6411e6?q=80&w=800&auto=format&fit=crop"
+      },
+      {
+        id: "p-006",
+        title: "Apple MacBook Air M2",
+        price: 1150000,
+        category: "laptop",
+        stock: 4,
+        rating: 4.9,
+        image: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?q=80&w=800&auto=format&fit=crop"
+      },
+    ];
+
+    // --- État & utilitaires ---
+    const state = {
+      query: "",
+      category: "all",
+      sort: "featured",
+      cart: loadCart()
+    };
+
+    function formatCFA(x){
+      return `${x.toLocaleString("fr-FR")} CFA`;
+    }
+    function calcTotals(cart){
+      const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const tax = Math.round(subtotal * 0.18); // simulé
+      const total = subtotal + tax;
+      return { subtotal, tax, total };
+    }
+    function loadCart(){
+      try{ return JSON.parse(localStorage.getItem("cart") || "[]"); }
+      catch{ return []; }
+    }
+    function saveCart(){
+      localStorage.setItem("cart", JSON.stringify(state.cart));
+    }
+    function getProduct(id){ return products.find(p => p.id === id); }
+    function prettyCategory(cat){
+      return ({
+        smartphone: "Smartphones",
+        laptop: "PC portables",
+        audio: "Audio",
+        storage: "Stockage",
+        accessory: "Accessoires"
+      })[cat] || cat;
+    }
+
+    // --- Rendu Produits ---
+    const gridEl = document.getElementById("productGrid");
+    function renderProducts(){
+      const filtered = products
+        .filter(p => state.category === "all" ? true : p.category === state.category)
+        .filter(p => p.title.toLowerCase().includes(state.query.toLowerCase()));
+      const sorted = filtered.sort((a,b) => {
+        switch(state.sort){
+          case "price-asc": return a.price - b.price;
+          case "price-desc": return b.price - a.price;
+          case "popular": return b.rating - a.rating;
+          default: return b.rating - a.rating; // featured = par rating
+        }
+      });
+
+      gridEl.innerHTML = sorted.map(p => `
+        <article class="card" data-id="${p.id}">
+          <img src="${p.image}" alt="${p.title}" loading="lazy">
+          <div class="content">
+            <h3>${p.title}</h3>
+            <div class="badges">
+              <span class="badge">${prettyCategory(p.category)}</span>
+              <span class="badge">⭐ ${p.rating}</span>
+              <span class="badge ${p.stock>0?'':'badge-out'}">${p.stock>0?'En stock':'Rupture'}</span>
+            </div>
+            <div class="price">${formatCFA(p.price)}</div>
+            <div class="stock">${p.stock>5?'Disponible':'Stock limité'}</div>
+            <div class="actions">
+              <button class="primary add-btn" ${p.stock===0?'disabled':''}>Ajouter au panier</button>
+              <button class="secondary details-btn">Détails</button>
+            </div>
+          </div>
+        </article>
+      `).join("");
+
+      gridEl.querySelectorAll(".add-btn").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          const id = e.target.closest(".card").dataset.id;
+          addToCart(id);
+        });
+      });
+      gridEl.querySelectorAll(".details-btn").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          const id = e.target.closest(".card").dataset.id;
+          const p = getProduct(id);
+          alert(`${p.title}\n\nCatégorie: ${prettyCategory(p.category)}\nNote: ${p.rating}\nPrix: ${formatCFA(p.price)}\nStock: ${p.stock}`);
+        });
+      });
+    }
+
+    // --- Panier ---
+    const cartDrawer = document.getElementById("cartDrawer");
+    const cartItemsEl = document.getElementById("cartItems");
+    const cartCountEl = document.getElementById("cartCount");
+    const subtotalEl = document.getElementById("subtotal");
+    const taxEl = document.getElementById("tax");
+    const totalEl = document.getElementById("total");
+
+    function renderCart(){
+      cartItemsEl.innerHTML = state.cart.length ? state.cart.map(item => `
+        <div class="cart-item" data-id="${item.id}">
+          <img src="${item.image}" alt="${item.title}">
+          <div>
+            <div class="title">${item.title}</div>
+            <div class="muted">${formatCFA(item.price)} • ${prettyCategory(item.category)}</div>
+            <div class="qty">
+              <label for="qty-${item.id}" class="muted">Qté</label>
+              <input id="qty-${item.id}" type="number" min="1" max="${getProduct(item.id).stock}" value="${item.qty}">
+            </div>
+          </div>
+          <div>
+            <button class="icon-btn remove-btn">🗑️</button>
+          </div>
+        </div>
+      `).join("") : `<div class="muted">Votre panier est vide.</div>`;
+
+      cartItemsEl.querySelectorAll("input[type='number']").forEach(input => {
+        input.addEventListener("change", (e) => {
+          const id = e.target.closest(".cart-item").dataset.id;
+          let qty = parseInt(e.target.value || "1",10);
+          const stock = getProduct(id).stock;
+          qty = Math.max(1, Math.min(stock, qty));
+          updateQty(id, qty);
+          e.target.value = qty;
+        });
+      });
+      cartItemsEl.querySelectorAll(".remove-btn").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          const id = e.target.closest(".cart-item").dataset.id;
+          removeFromCart(id);
+        });
+      });
+
+      cartCountEl.textContent = state.cart.reduce((sum, i) => sum + i.qty, 0);
+
+      const { subtotal, tax, total } = calcTotals(state.cart);
+      subtotalEl.textContent = formatCFA(subtotal);
+      taxEl.textContent = formatCFA(tax);
+      totalEl.textContent = formatCFA(total);
+      saveCart();
+    }
+
+    function addToCart(id){
+      const p = getProduct(id);
+      if(!p || p.stock === 0) return;
+      const existing = state.cart.find(i => i.id === id);
+      if(existing){
+        if(existing.qty < p.stock){
+          existing.qty += 1;
+        } else {
+          alert("Quantité maximale atteinte (limite du stock).");
+        }
+      } else {
+        state.cart.push({ id: p.id, title: p.title, price: p.price, category: p.category, image: p.image, qty: 1 });
+      }
+      renderCart();
+      openCart();
+    }
+    function updateQty(id, qty){
+      const item = state.cart.find(i => i.id === id);
+      if(!item) return;
+      const stock = getProduct(id).stock;
+      item.qty = Math.max(1, Math.min(stock, qty));
+      renderCart();
+    }
+    function removeFromCart(id){
+      state.cart = state.cart.filter(i => i.id !== id);
+      renderCart();
+    }
+    function clearCart(){
+      state.cart = [];
+      renderCart();
+    }
+
+    // --- UI Panier ---
+    const cartToggleBtn = document.getElementById("cartToggle");
+    const closeCartBtn = document.getElementById("closeCart");
+    const overlayEl = document.getElementById("overlay");
+
+    function openCart(){
+      cartDrawer.classList.add("open");
+      cartDrawer.setAttribute("aria-hidden", "false");
+      overlayEl.hidden = false;
+    }
+    function closeCart(){
+      cartDrawer.classList.remove("open");
+      cartDrawer.setAttribute("aria-hidden", "true");
+      overlayEl.hidden = true;
+    }
+    cartToggleBtn.addEventListener("click", openCart);
+    closeCartBtn.addEventListener("click", closeCart);
+    overlayEl.addEventListener("click", closeCart);
+
+    // --- Recherche / Filtres / Tri ---
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      state.query = e.target.value;
+      renderProducts();
+    });
+    document.getElementById("categorySelect").addEventListener("change", (e) => {
+      state.category = e.target.value;
+      renderProducts();
+    });
+    document.getElementById("sortSelect").addEventListener("change", (e) => {
+      state.sort = e.target.value;
+      renderProducts();
+    });
+
+    // --- Checkout simulé ---
+    const checkoutBtn = document.getElementById("checkoutBtn");
+    const checkoutModal = document.getElementById("checkoutModal");
+    const checkoutForm = document.getElementById("checkoutForm");
+    const confirmOrderBtn = document.getElementById("confirmOrder");
+
+    checkoutBtn.addEventListener("click", () => {
+      if(state.cart.length === 0){
+        alert("Votre panier est vide.");
+        return;
+      }
+      checkoutModal.showModal();
+    });
+    checkoutForm.addEventListener("close", () => {
+      // Reset sur fermeture via 'Annuler'
+    });
+    confirmOrderBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("name").value.trim();
+      const address = document.getElementById("address").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+      if(!name || !address || !phone){
+        alert("Merci de remplir tous les champs.");
+        return;
+      }
+      const { total } = calcTotals(state.cart);
+      alert(`Commande confirmée.\nClient: ${name}\nTotal: ${formatCFA(total)}\nLivraison à: ${address}\nTéléphone: ${phone}\n\n(Paiement non effectué — démo frontend)`);
+      clearCart();
+      checkoutModal.close();
+    });
+
+    // --- Initialisation ---
+    renderProducts();
+    renderCart();
+  </script>
+</body>
+</html>
